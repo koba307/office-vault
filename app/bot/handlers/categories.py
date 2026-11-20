@@ -121,7 +121,7 @@ async def category_manage(callback: CallbackQuery) -> None:
 
     await callback.message.edit_text(
         "\n".join(lines),
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons, max_buttons_per_row=1)),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons)),
         parse_mode="HTML",
     )
     await callback.answer()
@@ -195,7 +195,7 @@ async def category_manage_item(callback: CallbackQuery) -> None:
 
     await callback.message.edit_text(
         "\n".join(lines),
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons, max_buttons_per_row=1)),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons)),
         parse_mode="HTML",
     )
     await callback.answer()
@@ -280,7 +280,7 @@ async def category_view(callback: CallbackQuery) -> None:
 
     await callback.message.edit_text(
         "\n".join(lines),
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons, max_buttons_per_row=1)),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons)),
         parse_mode="HTML",
     )
     await callback.answer()
@@ -350,7 +350,7 @@ async def category_add_root_choice(callback: CallbackQuery) -> None:
     buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="category:manage")])
     await callback.message.edit_text(
         "В каком разделе создать подкатегорию?",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons, max_buttons_per_row=1)),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons)),
     )
     await callback.answer()
 
@@ -656,7 +656,7 @@ async def category_delete(callback: CallbackQuery) -> None:
 
     await callback.message.edit_text(
         "\n".join(lines),
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons, max_buttons_per_row=1)),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons)),
         parse_mode="HTML",
     )
     await callback.answer()
