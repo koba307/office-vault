@@ -237,11 +237,22 @@ async def category_content(callback: CallbackQuery) -> None:
             await callback.answer("Нет доступа к категории", show_alert=True)
             return
 
+    keyboard = category_content_keyboard(
+        category.code, back_callback=f"category:view:{category.code}"
+    )
+    rows = [list(row) for row in keyboard.inline_keyboard]
+    if can_manage_categories(user):
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text="⚙️ Администрирование раздела",
+                    callback_data=f"category:view:{category.code}",
+                )
+            ]
+        )
     await callback.message.edit_text(
         f"📄 <b>{escape(category.name)}</b>\n\nВыберите тип информации:",
-        reply_markup=category_content_keyboard(
-            category.code, back_callback=f"category:view:{category.code}"
-        ),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(rows)),
         parse_mode="HTML",
     )
     await callback.answer()

@@ -500,6 +500,15 @@ async def render_records_list(
                 )
             ]
         )
+    if can_manage_categories(user):
+        buttons.append(
+            [
+                InlineKeyboardButton(
+                    text="⚙️ Администрирование раздела",
+                    callback_data=f"category:view:{category_code}",
+                )
+            ]
+        )
 
     if category.code == "general":
         buttons.append(
