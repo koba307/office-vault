@@ -100,38 +100,104 @@ async def category_manage(callback: CallbackQuery) -> None:
             return
         roots = await list_categories(session, include_archived=True)
 
-    lines = ["📂 <b>Управление категориями</b>\n"]
+    lines = ["📂 <b>Управление категориями</b>", "", "Выберите категорию для управления:"]
+    if not roots:
+        lines.append("Категорий пока нет.")
     buttons = []
     for root in roots:
         mark = "🗄" if root.status == "ARCHIVED" else category_emoji(root.code)
-        lines.append(f"{mark} {escape(root.name)} — <code>{escape(root.code)}</code>")
-        row = [
-            InlineKeyboardButton(
-                text=f"{mark} {root.name}",
-                callback_data=f"category:view:{root.code}",
-            )
-        ]
-        if root.status == "ACTIVE":
-            row.append(
+        buttons.append(
+            [
                 InlineKeyboardButton(
-                    text="🔐",
-                    callback_data=f"rbac:c:{root.code}",
+                    text=f"{mark} {root.name}",
+                    callback_data=f"category:manage:{root.code}",
                 )
-            )
-            row.append(
-                InlineKeyboardButton(
-                    text="➕",
-                    callback_data=f"category:add:{root.id}",
-                )
-            )
-        buttons.append(row)
-    if not roots:
-        lines.append("Категорий пока нет.")
+            ]
+        )
+    buttons.append(
+        [InlineKeyboardButton(text="➕ Добавить категорию", callback_data="category:add")]
+    )
     buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="menu:main")])
 
     await callback.message.edit_text(
         "\n".join(lines),
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons)),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons, max_buttons_per_row=1)),
+        parse_mode="HTML",
+    )
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("category:manage:"))
+async def category_manage_item(callback: CallbackQuery) -> None:
+    category_code = (callback.data or "").split(":", 2)[-1]
+
+    async with async_session() as session:
+        user = await _callback_manager(session, callback)
+        if user is None:
+            await callback.answer("Только BOSS/SUPERADMIN", show_alert=True)
+            return
+        category = await get_category(session, category_code)
+        if category is None:
+            await callback.answer("Категория не найдена", show_alert=True)
+            return
+        parent_code = await _parent_code(session, category)
+
+    lines = [
+        f"{category_emoji(category.code)} <b>{escape(category.name)}</b>",
+        f"ID: <code>{escape(category.code)}</code>",
+        "",
+        "Управление выбранной категорией:",
+    ]
+    buttons = []
+    buttons.append(
+        [
+            InlineKeyboardButton(
+                text="📂 Открыть",
+                callback_data=f"category:view:{category.code}",
+            )
+        ]
+    )
+    if category.parent_id is not None:
+        buttons.append(
+            [
+                InlineKeyboardButton(
+                    text="✏️ Переименовать",
+                    callback_data=f"category:edit:{category.id}",
+                )
+            ]
+        )
+    buttons.append(
+        [
+            InlineKeyboardButton(
+                text="🔐 Доступы",
+                callback_data=f"rbac:c:{category.code}",
+            )
+        ]
+    )
+    if category.parent_id is None:
+        buttons.append(
+            [
+                InlineKeyboardButton(
+                    text="➕ Добавить подкатегорию",
+                    callback_data=f"category:add:{category.id}",
+                )
+            ]
+        )
+    if category.parent_id is not None:
+        buttons.append(
+            [
+                InlineKeyboardButton(
+                    text="🗑 Удалить категорию",
+                    callback_data=f"category:delete:{category.id}",
+                )
+            ]
+        )
+    back_callback = "category:manage"
+    buttons.append([InlineKeyboardButton(text="⬅️ Назад к категориям", callback_data=back_callback)])
+
+    await callback.message.edit_text(
+        "\n".join(lines),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons, max_buttons_per_row=1)),
         parse_mode="HTML",
     )
     await callback.answer()
@@ -217,7 +283,7 @@ async def category_view(callback: CallbackQuery) -> None:
 
     await callback.message.edit_text(
         "\n".join(lines),
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons)),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons, max_buttons_per_row=1)),
         parse_mode="HTML",
     )
     await callback.answer()
@@ -287,7 +353,7 @@ async def category_add_root_choice(callback: CallbackQuery) -> None:
     buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="category:manage")])
     await callback.message.edit_text(
         "В каком разделе создать подкатегорию?",
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons)),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons, max_buttons_per_row=1)),
     )
     await callback.answer()
 
@@ -593,7 +659,7 @@ async def category_delete(callback: CallbackQuery) -> None:
 
     await callback.message.edit_text(
         "\n".join(lines),
-        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons)),
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons, max_buttons_per_row=1)),
         parse_mode="HTML",
     )
     await callback.answer()
