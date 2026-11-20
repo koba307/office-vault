@@ -297,7 +297,7 @@ async def get_main_menu_keyboard(
                     continue
                 if not await PermissionService.can(user, "VIEW", "category", cat.id, session):
                     continue
-                prefix = "📂 " if cat.parent_id is not None else ""
+                prefix = "  " if cat.parent_id is not None else ""
                 buttons.append(
                     [
                         InlineKeyboardButton(
