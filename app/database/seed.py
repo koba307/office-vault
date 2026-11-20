@@ -358,7 +358,7 @@ VPN_ITEMS = [
 
 BOT_CATEGORY_DEFS = [
     ("bots", "Боты", None),
-    ("vpn", "VPN", "general"),
+    ("vpn", "VPN", None),
     ("bots_data", "Пробивы/Данные", "bots"),
     ("bots_misc", "Разные", "bots"),
     ("bots_second_stage", "2 этап", "bots"),
@@ -402,7 +402,7 @@ async def _seed_bot_directory(session: AsyncSession) -> None:
         cp.category_id
         for cp in (await session.execute(select(CategoryPermission))).scalars().all()
     }
-    for code in ("bots", "bots_data", "bots_misc", "vpn"):
+    for code in ("bots", "bots_data", "bots_misc", "vpn", "proxies"):
         cat = categories.get(code)
         if cat is not None and cat.id not in existing_cp:
             session.add(
@@ -472,8 +472,8 @@ async def _seed_bot_directory(session: AsyncSession) -> None:
         proxies_cat = Category(
             code="proxies",
             name="Прокси",
-            parent_id=vpn_cat.id,
-            category_type="subcategory",
+            parent_id=None,
+            category_type="root",
             sort_order=101,
             status="ACTIVE",
         )

@@ -49,6 +49,8 @@ ROOT_EMOJI = {
     "second_stage": "2️⃣",
     "closers": "🎯",
     "general": "🌐",
+    "vpn": "🔐",
+    "proxies": "🔌",
 }
 
 # Названия корневых разделов используются как fallback и в тестах длины callback.
@@ -293,7 +295,7 @@ async def get_main_menu_keyboard(
                 if getattr(user, "role", None) == RoleCode.EMPLOYEE and cat.code in role_data_codes:
                     continue
                 # Контейнеры «Общие» и внутренние разделы ботов не показываем в главном меню.
-                if cat.code in ("general", "vpn") or cat.code.startswith("bots_"):
+                if cat.code in ("general",) or cat.code.startswith("bots_"):
                     continue
                 if not await PermissionService.can(user, "VIEW", "category", cat.id, session):
                     continue
@@ -312,18 +314,6 @@ async def get_main_menu_keyboard(
         for tool in section:
             buttons.append([InlineKeyboardButton(text=tool.text, callback_data=tool.callback)])
 
-    if role == RoleCode.EMPLOYEE and user is not None:
-        async with async_session() as session:
-            vpn = await get_category(session, "vpn")
-            proxies = await get_category(session, "proxies")
-        if vpn is not None:
-            buttons.append(
-                [InlineKeyboardButton(text="VPN аккаунты", callback_data="menu:category:vpn")]
-            )
-        if proxies is not None:
-            buttons.append(
-                [InlineKeyboardButton(text="Прокси", callback_data="menu:category:proxies")]
-            )
     return InlineKeyboardMarkup(inline_keyboard=smart_layout(buttons))
 
 
@@ -508,11 +498,6 @@ async def render_records_list(
                     callback_data=f"category:view:{category_code}",
                 )
             ]
-        )
-
-    if category.code == "general":
-        buttons.append(
-            [InlineKeyboardButton(text="VPN аккаунты", callback_data="vpn:accounts")]
         )
 
     other_sort = SORT_NAME if sort == SORT_DATE else SORT_DATE
