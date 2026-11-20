@@ -140,8 +140,6 @@ async def category_manage_item(callback: CallbackQuery) -> None:
         if category is None:
             await callback.answer("Категория не найдена", show_alert=True)
             return
-        parent_code = await _parent_code(session, category)
-
     lines = [
         f"{category_emoji(category.code)} <b>{escape(category.name)}</b>",
         f"ID: <code>{escape(category.code)}</code>",
@@ -221,7 +219,6 @@ async def category_view(callback: CallbackQuery) -> None:
             session, category.id, include_archived=manager
         )
         parent_code = await _parent_code(session, category)
-
     lines = [
         f"{category_emoji(category.code)} <b>{escape(category.name)}</b>",
         f"Код: <code>{escape(category.code)}</code>",
