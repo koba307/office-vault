@@ -162,4 +162,3 @@ def smart_layout(rows: list[list] | list) -> list[list]:
     if current:
         result.append(current)
     return apply_button_styles(result)
-PY
