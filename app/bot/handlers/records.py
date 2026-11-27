@@ -1284,31 +1284,50 @@ async def download_file(callback: CallbackQuery) -> None:
             await callback.answer("Запись не найдена")
             return
         files = await list_attachments(session, rid)
-        if not files:
-            await callback.answer("Файл не найден")
-            return
-        target = files[0]
-        if target.deleted_at is not None:
-            await callback.answer("Файл не найден", show_alert=True)
-            return
-        if not await _has_permission(session, user, "DOWNLOAD", "file", target.id):
-            await callback.answer("Нет прав на скачивание", show_alert=True)
-            return
-        bucket, storage_key, filename = target.bucket, target.storage_key, target.original_name
-        await log_audit(session, user.id, "DOWNLOAD_FILE", "File", str(target.id))
+        tg_file_id = None
+        if files:
+            target = files[0]
+            if target.deleted_at is not None:
+                await callback.answer("Файл не найден", show_alert=True)
+                return
+            if not await _has_permission(session, user, "DOWNLOAD", "file", target.id):
+                await callback.answer("Нет прав на скачивание", show_alert=True)
+                return
+            bucket, storage_key, filename = target.bucket, target.storage_key, target.original_name
+            await log_audit(session, user.id, "DOWNLOAD_FILE", "File", str(target.id))
+        else:
+            # Совместимость со старыми записями FILES: файл хранится в полях записи.
+            field_map = {f.field_key: f.value_text for f in record.fields}
+            bucket = field_map.get("bucket")
+            storage_key = field_map.get("object_name")
+            filename = field_map.get("filename") or record.title
+            tg_file_id = next(
+                (v for k, v in field_map.items() if k.startswith("attachment_") and v), None
+            )
+            if not ((bucket and storage_key) or tg_file_id):
+                await callback.answer("Файл не найден")
+                return
+            await log_audit(session, user.id, "DOWNLOAD_FILE", "Record", str(rid))
 
     from aiogram.types import BufferedInputFile
 
     from app.services.files.service import get_minio_client
 
     try:
-        client = get_minio_client()
-        response = client.get_object(bucket, storage_key)
-        try:
-            data = response.read()
-        finally:
-            response.close()
-            response.release_conn()
+        if tg_file_id:
+            tf = await callback.bot.get_file(tg_file_id)
+            payload = await callback.bot.download_file(tf.file_path)
+            if hasattr(payload, "read"):
+                payload = payload.read()
+            data = payload if isinstance(payload, bytes) else bytes(payload)
+        else:
+            client = get_minio_client()
+            response = client.get_object(bucket, storage_key)
+            try:
+                data = response.read()
+            finally:
+                response.close()
+                response.release_conn()
     except Exception as exc:  # noqa: BLE001 — ошибка хранилища показывается пользователю
         await callback.answer(f"Ошибка скачивания: {exc}", show_alert=True)
         return
