@@ -6,7 +6,12 @@ from arq.connections import RedisSettings
 from app.core.config import settings
 from app.workers.export_worker import cleanup_export_temp, run_export_job
 from app.workers.import_worker import run_import_job
-from app.workers.tasks import backup_records, cleanup_archived, cleanup_expired_exports
+from app.workers.tasks import (
+    backup_records,
+    cleanup_archived,
+    cleanup_expired_exports,
+    cleanup_temp_snapshots,
+)
 
 
 def build_redis_settings() -> RedisSettings:
@@ -38,4 +43,5 @@ class WorkerSettings:
         cron(cleanup_archived, hour=3, minute=0),
         cron(cleanup_expired_exports, hour=3, minute=30),
         cron(cleanup_export_temp, hour=4, minute=0),
+        cron(cleanup_temp_snapshots, minute=[0, 30]),
     ]

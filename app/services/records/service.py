@@ -25,6 +25,7 @@ from app.database.models import (
     Tag,
     User,
 )
+from app.services.backup.temp import make_snapshot
 from app.services.permissions import PermissionService
 from app.services.records.fields import (
     DEFAULT_FIELD_DEFINITIONS,
@@ -106,6 +107,26 @@ def normalize_access_mode(value: AccessMode | str) -> AccessMode:
         raise RecordValidationError(f"Неизвестный режим доступа: {value}.") from exc
 
 
+async def _snapshot_record(session: AsyncSession, record: Record) -> None:
+    """Временно сохраняет состояние записи перед изменением/удалением."""
+    await make_snapshot(
+        session,
+        entity_type="record",
+        entity_id=record.id,
+        payload={
+            "id": str(record.id),
+            "category_id": str(record.category_id),
+            "title": record.title,
+            "description": record.description,
+            "record_type": getattr(record.record_type, "value", str(record.record_type)),
+            "status": record.status,
+            "access_mode": getattr(record.access_mode, "value", str(record.access_mode)),
+            "version": record.version,
+            "created_by": str(record.created_by) if record.created_by else None,
+        },
+    )
+
+
 async def update_record(
     session: AsyncSession,
     record_id: UUID,
@@ -117,6 +138,7 @@ async def update_record(
     record = await get_record(session, record_id)
     if not record:
         return None
+    await _snapshot_record(session, record)
     if title is not None:
         record.title = validate_record_title(title)
     if description is not None:
@@ -145,6 +167,7 @@ async def get_record(session: AsyncSession, record_id: UUID) -> Record | None:
 async def archive_record(session: AsyncSession, record_id: UUID, user_id: UUID) -> None:
     record = await get_record(session, record_id)
     if record:
+        await _snapshot_record(session, record)
         record.status = "ARCHIVED"
         record.updated_by = user_id
         await session.commit()
@@ -153,6 +176,7 @@ async def archive_record(session: AsyncSession, record_id: UUID, user_id: UUID) 
 async def soft_delete_record(session: AsyncSession, record_id: UUID, user_id: UUID) -> None:
     record = await get_record(session, record_id)
     if record:
+        await _snapshot_record(session, record)
         record.status = "DELETED"
         record.updated_by = user_id
         await session.commit()
@@ -645,6 +669,20 @@ async def delete_record_field(
     field = next((item for item in record.fields if item.id == field_id), None)
     if field is None:
         raise RecordNotFound("Поле записи не найдено.")
+    await make_snapshot(
+        session,
+        entity_type="record_field",
+        entity_id=field.id,
+        payload={
+            "id": str(field.id),
+            "record_id": str(record.id),
+            "field_key": field.field_key,
+            "field_label": field.field_label,
+            "field_type": getattr(field.field_type, "value", str(field.field_type)),
+            "value_text": field.value_text,
+            "sort_order": field.sort_order,
+        },
+    )
     await session.delete(field)
     record.version = (record.version or 1) + 1
     if user_id:

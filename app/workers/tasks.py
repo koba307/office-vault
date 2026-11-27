@@ -69,3 +69,12 @@ async def cleanup_archived(ctx) -> str:
         )
         await session.commit()
     return "Cleanup done"
+
+async def cleanup_temp_snapshots(ctx) -> str:
+    """Удаляет просроченные временные снимки данных."""
+    from app.database.session import async_session
+    from app.services.backup.temp import cleanup_expired_snapshots
+
+    async with async_session() as session:
+        removed = await cleanup_expired_snapshots(session)
+    return f"Temp snapshots removed: {removed}"

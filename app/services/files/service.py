@@ -38,6 +38,7 @@ from app.database.models import (
     User,
 )
 from app.services.auth.permissions import log_audit
+from app.services.backup.temp import make_snapshot
 from app.services.files.access import (
     ACCESS_DENIED,
     ACCESS_ERROR,
@@ -674,6 +675,23 @@ async def purge_file(session: AsyncSession, *, user: User | None, file_id: UUID)
     await PermissionService.require(user, PermissionCode.DELETE, TARGET_FILE, file_id, session)
     if file.deleted_at is None:
         raise FileStateError("Сначала удалите файл в корзину — очистка только для удалённых.")
+
+    await make_snapshot(
+        session,
+        entity_type="file",
+        entity_id=file.id,
+        payload={
+            "id": str(file.id),
+            "original_name": file.original_name,
+            "bucket": file.bucket,
+            "storage_key": file.storage_key,
+            "mime_type": file.mime_type,
+            "size": file.size,
+            "sha256": file.sha256,
+            "uploaded_by": str(file.uploaded_by) if file.uploaded_by else None,
+            "deleted_at": file.deleted_at.isoformat() if file.deleted_at else None,
+        },
+    )
 
     object_keys = {file.storage_key} | {item.storage_key for item in file.versions}
     bucket = file.bucket

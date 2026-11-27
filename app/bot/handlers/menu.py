@@ -132,10 +132,8 @@ COACH_TOOLS: tuple[MenuTool, ...] = (
 SUPERADMIN_TOOLS: tuple[MenuTool, ...] = (
     MenuTool("👥 Пользователи", "admin:users", PermissionCode.MANAGE_USERS.value),
     MenuTool("🛡 Роли и доступы", "admin:roles", PermissionCode.MANAGE_SYSTEM.value),
-    MenuTool("🏢 Группы сотрудников", "menu:groups", PermissionCode.MANAGE_GROUPS.value),
     MenuTool("📋 Полный аудит", "menu:audit", PermissionCode.VIEW_AUDIT.value),
     MenuTool("💾 Резервные копии", "menu:backup", PermissionCode.MANAGE_BACKUP.value),
-    MenuTool("🔐 Безопасность", "menu:security", PermissionCode.MANAGE_SYSTEM.value),
     MenuTool("📥 Заявки на регистрацию", "reg:list", PermissionCode.MANAGE_USERS.value),
     MenuTool("📤 Загрузить файл", "upload:file", PermissionCode.UPLOAD.value),
     MenuTool("📤 Загрузить MAX", "max:upload", PermissionCode.MANAGE_SYSTEM.value),
