@@ -47,6 +47,7 @@ async def main() -> None:
         registration,
         search,
         start,
+        upload_files,
     )
     from app.bot.handlers import (
         backup as backup_handler,
@@ -86,6 +87,7 @@ async def main() -> None:
         router.callback_query.middleware(AuditMiddleware())
 
     dp.include_router(start.router)
+    dp.include_router(upload_files.router)
     dp.include_router(navigation.router)
     # archive.router раньше menu.router: полный экран архива Phase 05
     # перекрывает упрощённый список menu:archive из Phase 04.

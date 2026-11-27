@@ -104,6 +104,7 @@ BOSS_TOOLS: tuple[MenuTool, ...] = (
         "📂 Управление категориями", "category:manage", PermissionCode.MANAGE_CATEGORIES.value
     ),
     MenuTool("📎 Управление файлами", "menu:files", PermissionCode.UPLOAD.value),
+    MenuTool("📤 Загрузить файл", "upload:file", PermissionCode.UPLOAD.value),
     MenuTool("📥 Импорт", "import:start", PermissionCode.IMPORT.value),
     MenuTool("📤 Экспорт", "export:csv", PermissionCode.EXPORT.value),
     MenuTool("🗃 Архив", "menu:archive", PermissionCode.ARCHIVE.value),
@@ -117,6 +118,7 @@ COACH_TOOLS: tuple[MenuTool, ...] = (
     MenuTool("➕ Добавить запись", "menu:add", PermissionCode.CREATE.value),
     MenuTool("📂 Управление категориями", "category:manage", PermissionCode.MANAGE_CATEGORIES.value),
     MenuTool("📎 Управление файлами", "menu:files", PermissionCode.UPLOAD.value),
+    MenuTool("📤 Загрузить файл", "upload:file", PermissionCode.UPLOAD.value),
     MenuTool("📥 Импорт", "import:start", PermissionCode.IMPORT.value),
     MenuTool("📤 Экспорт", "export:csv", PermissionCode.EXPORT.value),
     MenuTool("🗃 Архив", "menu:archive", PermissionCode.ARCHIVE.value),
@@ -125,6 +127,7 @@ COACH_TOOLS: tuple[MenuTool, ...] = (
     MenuTool("👥 Пользователи", "admin:users", PermissionCode.MANAGE_USERS.value),
     MenuTool("🛡 Роли и доступы", "admin:roles", PermissionCode.MANAGE_SYSTEM.value),
     MenuTool("📥 Заявки на регистрацию", "reg:list", PermissionCode.MANAGE_USERS.value),
+    MenuTool("📤 Загрузить файл", "upload:file", PermissionCode.UPLOAD.value),
     MenuTool("📤 Загрузить MAX", "max:upload", PermissionCode.MANAGE_SYSTEM.value),
     MenuTool("📋 Полный аудит", "menu:audit", PermissionCode.VIEW_AUDIT.value),
 )
@@ -137,6 +140,7 @@ SUPERADMIN_TOOLS: tuple[MenuTool, ...] = (
     MenuTool("💾 Резервные копии", "menu:backup", PermissionCode.MANAGE_BACKUP.value),
     MenuTool("🔐 Безопасность", "menu:security", PermissionCode.MANAGE_SYSTEM.value),
     MenuTool("📥 Заявки на регистрацию", "reg:list", PermissionCode.MANAGE_USERS.value),
+    MenuTool("📤 Загрузить файл", "upload:file", PermissionCode.UPLOAD.value),
     MenuTool("📤 Загрузить MAX", "max:upload", PermissionCode.MANAGE_SYSTEM.value),
 )
 
