@@ -157,3 +157,35 @@ async def release_reservation(session: AsyncSession, file_id) -> None:
     if issue is not None:
         await session.delete(issue)
         await session.commit()
+
+
+async def list_issued_accounts(session: AsyncSession) -> list[tuple[MaxAccountIssue, File]]:
+    """Список выданных аккаунтов с информацией о получателе."""
+    result = await session.execute(
+        select(MaxAccountIssue, File)
+        .join(File, File.id == MaxAccountIssue.file_id)
+        .order_by(MaxAccountIssue.issued_at.desc())
+    )
+    return [(issue, file) for issue, file in result.all()]
+
+
+async def return_max_account(session: AsyncSession, file_id) -> bool:
+    """Возвращает выданный аккаунт в свободный пул."""
+    from uuid import UUID as _UUID
+
+    try:
+        fid = _UUID(str(file_id))
+    except (ValueError, TypeError):
+        return False
+    result = await session.execute(
+        select(MaxAccountIssue).where(MaxAccountIssue.file_id == fid)
+    )
+    issue = result.scalar_one_or_none()
+    if issue is None:
+        return False
+    file = await session.get(File, fid)
+    if file is not None:
+        file.deleted_at = None
+    await session.delete(issue)
+    await session.commit()
+    return True

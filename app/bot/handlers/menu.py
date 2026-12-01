@@ -137,6 +137,7 @@ SUPERADMIN_TOOLS: tuple[MenuTool, ...] = (
     MenuTool("📥 Заявки на регистрацию", "reg:list", PermissionCode.MANAGE_USERS.value),
     MenuTool("📤 Загрузить файл", "upload:file", PermissionCode.UPLOAD.value),
     MenuTool("📤 Загрузить MAX", "max:upload", PermissionCode.MANAGE_SYSTEM.value),
+    MenuTool("↩️ Вернуть MAX", "max:issued", PermissionCode.MANAGE_SYSTEM.value),
 )
 
 MANAGER_ROLES = (RoleCode.BOSS, RoleCode.SUPERADMIN)

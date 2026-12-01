@@ -161,3 +161,66 @@ async def max_upload_command(message: Message, state: FSMContext) -> None:
     await message.answer("📤 Отправьте .txt файл или .zip архив с .txt файлами.")
 
 
+
+
+@router.callback_query(F.data == "max:issued")
+async def max_issued(callback: CallbackQuery) -> None:
+    await callback.answer()
+    async with async_session() as session:
+        me = await get_user_by_telegram_id(session, callback.from_user.id)
+        if not await is_user_active(me) or me.role.value not in ("SUPERADMIN", "COACH"):
+            await callback.answer("Нет доступа", show_alert=True)
+            return
+
+        from app.database.models import User
+        from app.services.max_accounts.service import list_issued_accounts
+
+        rows = await list_issued_accounts(session)
+        names = {}
+        for issue, _file in rows:
+            if issue.user_id not in names:
+                u = await session.get(User, issue.user_id)
+                names[issue.user_id] = (
+                    u.display_name or str(u.telegram_id) if u else str(issue.user_id)
+                )
+    if not rows:
+        await callback.message.edit_text("Выданных аккаунтов нет.")
+        return
+    lines = ["📤 <b>Выданные MAX-аккаунты</b>\n"]
+    buttons = []
+    for issue, file in rows:
+        lines.append(
+            f"• <code>{file.original_name}</code> — {names.get(issue.user_id, '—')}"
+        )
+        buttons.append(
+            [
+                InlineKeyboardButton(
+                    text=f"↩️ Вернуть: {file.original_name[:28]}",
+                    callback_data=f"max:ret:{file.id}",
+                )
+            ]
+        )
+    buttons.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="menu:main")])
+    await callback.message.edit_text(
+        "\n".join(lines), reply_markup=_markup(buttons), parse_mode="HTML"
+    )
+
+
+@router.callback_query(F.data.startswith("max:ret:"))
+async def max_return(callback: CallbackQuery) -> None:
+    await callback.answer()
+    fid = (callback.data or "").removeprefix("max:ret:")
+    async with async_session() as session:
+        me = await get_user_by_telegram_id(session, callback.from_user.id)
+        if not await is_user_active(me) or me.role.value not in ("SUPERADMIN", "COACH"):
+            await callback.answer("Нет доступа", show_alert=True)
+            return
+        from app.services.max_accounts.service import return_max_account
+
+        ok = await return_max_account(session, fid)
+    if ok:
+        await callback.answer("Аккаунт возвращён в свободные")
+        callback.data = "max:issued"
+        await max_issued(callback)
+    else:
+        await callback.answer("Аккаунт не найден", show_alert=True)
